@@ -1,12 +1,24 @@
-# ၁။ ဖိုဒါထဲ ဝင်မယ်
-Set-Location "$env:USERPROFILE\Desktop\auto_reply_bot"
-
-# ၂။ လက်ရှိ bot.py ထဲသို့ +100,000 (၁ သိန်း) Unique Reply Engine ကို ထည့်မယ်
-@'
 # -*- coding: utf-8 -*-
+import random
+from collections import deque
+
 path = "bot.py"
 with open(path, "r", encoding="utf-8") as f:
     code = f.read()
+
+# Ensure required imports exist
+if "import random" not in code:
+    code = "import random\n" + code
+if "from collections import deque" not in code:
+    code = "from collections import deque\n" + code
+if "RECENT_REPLIES" not in code:
+    code = code.replace(
+        "from collections import deque\n",
+        "from collections import deque\nRECENT_REPLIES = deque(maxlen=15000)\n",
+        1,
+    )
+else:
+    code = code.replace("RECENT_REPLIES = deque(maxlen=10000)", "RECENT_REPLIES = deque(maxlen=15000)", 1)
 
 if "get_100k_reply" not in code:
     engine_100k = '''
@@ -134,30 +146,28 @@ def get_100k_reply() -> str:
     if marker in code:
         code = code.replace(marker, engine_100k + "\n" + marker, 1)
 
-    old_roast_branch = "    if any(k in text_lower for k in BAD_WORDS):\n        return pick_unique(ALL_ROAST)"
-    new_roast_branch = "    if any(k in text_lower for k in BAD_WORDS):\n        return get_100k_reply() if random.random() < 0.35 else pick_unique(ALL_ROAST)"
-    code = code.replace(old_roast_branch, new_roast_branch, 1)
-
-    old_funny_branch = "    elif any(k in text_lower for k in FUNNY_WORDS):\n        return pick_unique(ALL_FUNNY)"
-    new_funny_branch = "    elif any(k in text_lower for k in FUNNY_WORDS):\n        return get_100k_reply() if random.random() < 0.35 else pick_unique(ALL_FUNNY)"
-    code = code.replace(old_funny_branch, new_funny_branch, 1)
-
-    old_comm_branch = "    elif any(k in text_lower for k in COMMUNITY_WORDS):\n        return pick_unique(ALL_COMMUNITY)"
-    new_comm_branch = "    elif any(k in text_lower for k in COMMUNITY_WORDS):\n        return get_100k_reply() if random.random() < 0.5 else pick_unique(ALL_COMMUNITY)"
-    code = code.replace(old_comm_branch, new_comm_branch, 1)
-
-    old_else_branch = "    else:\n        return pick_unique(ALL_GENERAL + ALL_COMMUNITY)"
-    new_else_branch = "    else:\n        return get_100k_reply() if random.random() < 0.4 else pick_unique(ALL_GENERAL + ALL_COMMUNITY)"
-    code = code.replace(old_else_branch, new_else_branch, 1)
-
-code = code.replace("RECENT_REPLIES = deque(maxlen=10000)", "RECENT_REPLIES = deque(maxlen=15000)", 1)
+    replacements = [
+        (
+            "    if any(k in text_lower for k in BAD_WORDS):\n        return pick_unique(ALL_ROAST)",
+            "    if any(k in text_lower for k in BAD_WORDS):\n        return get_100k_reply() if random.random() < 0.35 else pick_unique(ALL_ROAST)",
+        ),
+        (
+            "    elif any(k in text_lower for k in FUNNY_WORDS):\n        return pick_unique(ALL_FUNNY)",
+            "    elif any(k in text_lower for k in FUNNY_WORDS):\n        return get_100k_reply() if random.random() < 0.35 else pick_unique(ALL_FUNNY)",
+        ),
+        (
+            "    elif any(k in text_lower for k in COMMUNITY_WORDS):\n        return pick_unique(ALL_COMMUNITY)",
+            "    elif any(k in text_lower for k in COMMUNITY_WORDS):\n        return get_100k_reply() if random.random() < 0.5 else pick_unique(ALL_COMMUNITY)",
+        ),
+        (
+            "    else:\n        return pick_unique(ALL_GENERAL + ALL_COMMUNITY)",
+            "    else:\n        return get_100k_reply() if random.random() < 0.4 else pick_unique(ALL_GENERAL + ALL_COMMUNITY)",
+        ),
+    ]
+    for old_b, new_b in replacements:
+        code = code.replace(old_b, new_b, 1)
 
 with open(path, "w", encoding="utf-8") as f:
     f.write(code)
 
 print("Successfully added +100,000 (100K) unique replies with RECENT_REPLIES maxlen=15000!")
-'@ | Out-File -FilePath "patch_100k.py" -Encoding utf8
-
-# ၃။ Patch ကို Run ပြီး bot.py ကို ပြန်ဖွင့်မယ်
-python patch_100k.py
-python bot.py
